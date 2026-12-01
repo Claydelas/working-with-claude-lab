@@ -19,6 +19,7 @@ const REGISTERED_IDS = [
   'app-header',
   'app-title',
   'app-subtitle',
+  'theme-toggle',
   'range-form',
   'range-from',
   'range-to',
@@ -163,6 +164,9 @@ async function loadApp(overrides) {
   const html = readIndexHtml();
   const bodyMatch = html.match(/<body>([\s\S]*)<\/body>/);
   document.body.innerHTML = bodyMatch[1].replace(/<script[^>]*><\/script>/g, '');
+  // <html> survives between tests in a file; start each load without a theme so the
+  // app has to set one.
+  document.documentElement.removeAttribute('data-theme');
 
   const api = createFakeApi(overrides);
   global.fetch = api.fetchImpl;

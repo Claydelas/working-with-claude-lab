@@ -13,6 +13,9 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEMES = ['light', 'dark'];
+  var DEFAULT_THEME = 'dark';
+  var THEME_STORAGE_KEY = 'ops-theme';
 
   // ---------- API client ----------
 
@@ -102,6 +105,31 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  // ---------- Theme ----------
+
+  /** The other theme. */
+  function nextTheme(theme) {
+    return theme === 'dark' ? 'light' : 'dark';
+  }
+
+  /** A valid stored theme, else the default (dark). The OS setting is ignored on purpose. */
+  function resolveTheme(stored) {
+    return THEMES.indexOf(stored) >= 0 ? stored : DEFAULT_THEME;
+  }
+
+  /** localStorage that never throws (private mode, blocked storage). */
+  function safeStorage(document) {
+    var view = document.defaultView;
+    return {
+      get: function (key) {
+        try { return view.localStorage.getItem(key); } catch (e) { return null; }
+      },
+      set: function (key, value) {
+        try { view.localStorage.setItem(key, value); } catch (e) { /* keep it in memory only */ }
+      }
+    };
+  }
+
   // ---------- App ----------
 
   function initApp(document, fetchImpl) {
@@ -122,8 +150,35 @@
       chartOnTime: document.getElementById('chart-on-time'),
       chartTickets: document.getElementById('chart-tickets'),
       lateBody: document.getElementById('late-body'),
-      vendors: document.getElementById('vendors-list')
+      vendors: document.getElementById('vendors-list'),
+      themeToggle: document.getElementById('theme-toggle')
     };
+
+    // The theme is applied first, without waiting for the API. Colours live in style.css.
+    var storage = safeStorage(document);
+    var theme = null;
+
+    function applyTheme(next) {
+      theme = next;
+      document.documentElement.setAttribute('data-theme', theme);
+      if (!els.themeToggle) {
+        return;
+      }
+      // The label names the action (the theme you get on click), so no aria-pressed:
+      // "Light theme, pressed" would read as if light were on.
+      var other = nextTheme(theme);
+      els.themeToggle.textContent = other.charAt(0).toUpperCase() + other.slice(1) + ' theme';
+    }
+
+    function toggleTheme() {
+      applyTheme(nextTheme(theme));
+      storage.set(THEME_STORAGE_KEY, theme);
+    }
+
+    applyTheme(resolveTheme(storage.get(THEME_STORAGE_KEY)));
+    if (els.themeToggle) {
+      els.themeToggle.addEventListener('click', toggleTheme);
+    }
 
     var state = {
       today: null,
@@ -359,6 +414,8 @@
       state: state,
       load: load,
       selectPreset: selectPreset,
+      toggleTheme: toggleTheme,
+      theme: function () { return theme; },
       api: api
     };
   }
@@ -372,7 +429,9 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    nextTheme: nextTheme,
+    resolveTheme: resolveTheme
   };
 
   if (typeof module !== 'undefined') {

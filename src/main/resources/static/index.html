@@ -1,9 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Marlowe &amp; Finch Operations</title>
+  <script>
+    /* Apply a stored theme before first paint; app.js owns the toggle (TODO-231).
+       Keep 'ops-theme' in step with THEME_STORAGE_KEY in app.js (theme.test.js checks). */
+    try { if (localStorage.getItem('ops-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,6 +29,8 @@
           <button id="preset-90" class="preset" type="button">90 days</button>
         </div>
       </form>
+
+      <button id="theme-toggle" class="theme-toggle" type="button">Light theme</button>
     </header>
 
     <main>
